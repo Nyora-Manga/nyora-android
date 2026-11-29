@@ -5,7 +5,9 @@ import com.nyora.hasan72341.core.parser.MangaRepository
 import com.nyora.hasan72341.scrobbling.common.domain.Scrobbler
 import com.nyora.hasan72341.scrobbling.common.domain.model.ScrobblerService
 import com.nyora.hasan72341.scrobbling.common.domain.model.ScrobblingStatus
+import com.nyora.hasan72341.scrobbling.mal.data.MALClient
 import com.nyora.hasan72341.scrobbling.mal.data.MALRepository
+import com.nyora.hasan72341.sync.NyoraTrackingStatus
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -19,11 +21,8 @@ class MALScrobbler @Inject constructor(
 ) : Scrobbler(db, ScrobblerService.MAL, repository, mangaRepositoryFactory) {
 
 	init {
-		statuses[ScrobblingStatus.PLANNED] = "plan_to_read"
-		statuses[ScrobblingStatus.READING] = "reading"
-		statuses[ScrobblingStatus.COMPLETED] = "completed"
-		statuses[ScrobblingStatus.ON_HOLD] = "on_hold"
-		statuses[ScrobblingStatus.DROPPED] = "dropped"
+		// MAL re-reading is "reading" plus is_rereading; MALClient stores and sends it.
+		for (status in ScrobblingStatus.entries) statuses[status] = MALClient.storedStatus(NyoraTrackingStatus.valueOf(status.name))
 	}
 
 	override suspend fun updateScrobblingInfo(

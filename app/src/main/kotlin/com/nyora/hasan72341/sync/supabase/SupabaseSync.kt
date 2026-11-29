@@ -397,7 +397,7 @@ class SupabaseSync @Inject constructor(
             "COMPLETED" to "completed", "PAUSED" to "paused", "DROPPED" to "dropped",
         ),
         3 to mapOf( // MyAnimeList
-            "plan_to_read" to "planning", "reading" to "reading", "completed" to "completed",
+            "plan_to_read" to "planning", "reading" to "reading", "rereading" to "rereading", "completed" to "completed",
             "on_hold" to "paused", "dropped" to "dropped",
         ),
     )

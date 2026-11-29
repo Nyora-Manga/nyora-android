@@ -6,6 +6,7 @@ import com.nyora.hasan72341.scrobbling.anilist.data.AniListRepository
 import com.nyora.hasan72341.scrobbling.common.domain.Scrobbler
 import com.nyora.hasan72341.scrobbling.common.domain.model.ScrobblerService
 import com.nyora.hasan72341.scrobbling.common.domain.model.ScrobblingStatus
+import com.nyora.hasan72341.sync.NyoraTrackingStatus
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -17,12 +18,7 @@ class AniListScrobbler @Inject constructor(
 ) : Scrobbler(db, ScrobblerService.ANILIST, repository, mangaRepositoryFactory) {
 
 	init {
-		statuses[ScrobblingStatus.PLANNED] = "PLANNING"
-		statuses[ScrobblingStatus.READING] = "CURRENT"
-		statuses[ScrobblingStatus.RE_READING] = "REPEATING"
-		statuses[ScrobblingStatus.COMPLETED] = "COMPLETED"
-		statuses[ScrobblingStatus.ON_HOLD] = "PAUSED"
-		statuses[ScrobblingStatus.DROPPED] = "DROPPED"
+		for (status in ScrobblingStatus.entries) statuses[status] = NyoraTrackingStatus.valueOf(status.name).anilist
 	}
 
 	override suspend fun updateScrobblingInfo(
