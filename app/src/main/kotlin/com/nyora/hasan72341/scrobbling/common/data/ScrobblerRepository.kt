@@ -10,6 +10,10 @@ interface ScrobblerRepository {
 
 	val isAuthorized: Boolean
 
+	/** False when this build lacks the credentials a new sign-in needs; existing sign-ins still work. */
+	val isSignInAvailable: Boolean
+		get() = true
+
 	val cachedUser: ScrobblerUser?
 
 	suspend fun authorize(code: String?)

@@ -95,6 +95,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           GOOGLE_SERVER_CLIENT_ID: ${{ secrets.GOOGLE_SERVER_CLIENT_ID }}
+          NYORA_ANILIST_CLIENT_SECRET: ${{ secrets.NYORA_ANILIST_CLIENT_SECRET }}
         run: ./gradlew assembleNightly --no-build-cache --no-configuration-cache
 
       - name: Get version

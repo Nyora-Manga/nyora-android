@@ -2,9 +2,9 @@ package com.nyora.hasan72341.scrobbling.anilist.data
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
-import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import com.nyora.hasan72341.BuildConfig
 import com.nyora.hasan72341.R
 import com.nyora.hasan72341.core.db.MangaDatabase
 import com.nyora.hasan72341.tachiyomi.network.await
@@ -36,16 +36,21 @@ class AniListRepository @Inject constructor(
 	private val db: MangaDatabase,
 ) : ScrobblerRepository {
 
-	private val clientId = context.getString(R.string.anilist_clientId)
-	private val clientSecret = context.getString(R.string.anilist_clientSecret)
+	private val oauth = AniListOAuthConfig(
+		clientId = context.getString(R.string.anilist_clientId),
+		clientSecret = BuildConfig.ANILIST_CLIENT_SECRET,
+	)
 	private val client = AniListClient(okHttp)
 
 	override val oauthUrl: String
-		get() = "${AniList.OAUTH_AUTHORIZE_URL}?client_id=$clientId&" +
+		get() = "${AniList.OAUTH_AUTHORIZE_URL}?client_id=${oauth.clientId}&" +
 			"redirect_uri=${REDIRECT_URI}&response_type=code"
 
 	override val isAuthorized: Boolean
 		get() = storage.accessToken != null
+
+	override val isSignInAvailable: Boolean
+		get() = oauth.isSignInAvailable
 
 	override suspend fun authorize(code: String?) {
 		// AniList's registered client (46413) is a confidential authorization-code
@@ -56,13 +61,7 @@ class AniListRepository @Inject constructor(
 		val authCode = requireNotNull(code) {
 			"AniList sign-in returned no authorization code; sign in again"
 		}
-		val body = FormBody.Builder()
-			.add("client_id", clientId)
-			.add("client_secret", clientSecret)
-			.add("grant_type", "authorization_code")
-			.add("redirect_uri", REDIRECT_URI)
-			.add("code", authCode)
-			.build()
+		val body = oauth.tokenRequestBody(authCode, REDIRECT_URI)
 		val request = Request.Builder()
 			.post(body)
 			.url(AniList.OAUTH_TOKEN_URL)

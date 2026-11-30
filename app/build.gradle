@@ -32,6 +32,41 @@ String supabaseEnv(String key) {
 	return ''
 }
 
+// The AniList OAuth client secret. Never committed: it comes from the NYORA_ANILIST_CLIENT_SECRET
+// env var (CI passes the Actions secret of that name), else the same key in the gitignored
+// local.properties or secrets.properties at the repo root. Returns '' when absent, in which case
+// the app shows AniList sign-in as unavailable (existing sign-ins keep working, since API calls
+// only need the stored access token).
+String anilistClientSecret() {
+	def key = 'NYORA_ANILIST_CLIENT_SECRET'
+	def fromEnv = System.getenv(key)?.trim()
+	if (fromEnv) return fromEnv
+	for (String name : ['local.properties', 'secrets.properties']) {
+		def file = new File(rootProject.projectDir, name)
+		if (!file.exists()) continue
+		def props = new Properties()
+		file.withInputStream { props.load(it) }
+		def value = props.getProperty(key)?.trim()
+		if (value) return value
+	}
+	return ''
+}
+
+// A release build without the AniList client secret would ship with AniList sign-in disabled, so
+// it fails; debug and nightly builds only warn.
+gradle.taskGraph.whenReady { graph ->
+	if (anilistClientSecret()) return
+	def releaseTask = graph.allTasks.find { it.project == project && it.name ==~ /(assemble|bundle|package)Release/ }
+	if (releaseTask != null) {
+		throw new GradleException("NYORA_ANILIST_CLIENT_SECRET is not set: ${releaseTask.path} would ship " +
+			"without AniList sign-in. Set the env var, or add it to local.properties or secrets.properties.")
+	}
+	def otherBuild = graph.allTasks.find { it.project == project && it.name ==~ /(assemble|bundle|package)(Debug|Nightly)/ }
+	if (otherBuild != null) {
+		logger.warn("warning: NYORA_ANILIST_CLIENT_SECRET is not set; AniList sign-in will be unavailable in this build.")
+	}
+}
+
 // The branch the data submodule is pinned to in .gitmodules (the submodule whose path is `data`,
 // or failing that the one named `data`), falling back to main. The catalogue refresh downloads from
 // this ref so it can never replace the bundled catalogue with one from another branch.
@@ -86,6 +121,7 @@ android {
 		buildConfigField "String", "SUPABASE_URL", "\"${supabaseEnv('SUPABASE_URL')}\""
 		buildConfigField "String", "SUPABASE_ANON_KEY", "\"${supabaseEnv('SUPABASE_ANON_KEY')}\""
 		buildConfigField "String", "NYORA_CATALOGUE_REF", "\"${dataDrivenCatalogueRef()}\""
+		buildConfigField "String", "ANILIST_CLIENT_SECRET", "\"${anilistClientSecret().replace('\\', '\\\\').replace('"', '\\"')}\""
 		ksp {
 			arg('room.generateKotlin', 'true')
 		}

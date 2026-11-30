@@ -47,3 +47,4 @@ bugreport-*.zip
 *.keystore
 .idea/
 .env.sync
+/secrets.properties

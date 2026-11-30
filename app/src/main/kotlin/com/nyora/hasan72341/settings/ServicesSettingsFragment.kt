@@ -97,7 +97,9 @@ class ServicesSettingsFragment : BasePreferenceFragment(R.string.services),
 	) {
 		val pref = findPreference<Preference>(key) ?: return
 		if (!scrobblerAuthHelper.isAuthorized(scrobblerService)) {
-			pref.setSummary(R.string.disabled)
+			pref.setSummary(
+				if (scrobblerAuthHelper.isSignInAvailable(scrobblerService)) R.string.disabled else R.string.unavailable,
+			)
 			return
 		}
 		val username = scrobblerAuthHelper.getCachedUser(scrobblerService)?.nickname
@@ -121,7 +123,15 @@ class ServicesSettingsFragment : BasePreferenceFragment(R.string.services),
 
 	private fun handleScrobblerClick(scrobblerService: ScrobblerService) {
 		if (!scrobblerAuthHelper.isAuthorized(scrobblerService)) {
-			confirmScrobblerAuth(scrobblerService)
+			if (scrobblerAuthHelper.isSignInAvailable(scrobblerService)) {
+				confirmScrobblerAuth(scrobblerService)
+			} else {
+				Snackbar.make(
+					listView,
+					getString(R.string.scrobbler_sign_in_unavailable, getString(scrobblerService.titleResId)),
+					Snackbar.LENGTH_LONG,
+				).show()
+			}
 		} else {
 			router.openScrobblerSettings(scrobblerService)
 		}
